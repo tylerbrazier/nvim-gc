@@ -1,0 +1,4 @@
+Garbage collector for unmodified buffers
+
+TODO:
+- configurable filter
