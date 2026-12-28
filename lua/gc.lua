@@ -1,11 +1,15 @@
-local M = {}
-
-local default_config = {
-	gc_after = 1,
-	buftypes = { "", "terminal", "nofile" },
+local M = {
+	config = {
+		gc_after = 3,
+		buftypes = { "", "terminal", "nofile" },
+	},
 }
 
-local function gc()
+function M.setup(opts)
+	M.config = vim.tbl_deep_extend("force", M.config, opts or {})
+end
+
+function M.gc()
 	local bufinfos = vim.iter(vim.fn.getbufinfo({ bufloaded = 1 }))
 		:filter(function(bufinfo)
 			return vim.tbl_isempty(bufinfo.windows)
@@ -24,41 +28,11 @@ local function gc()
 
 	local garbage = vim.tbl_map(function(b)
 		return b.bufnr
-	end, vim.list_slice(bufinfos, M.config.gc_after + 1))
+	end, vim.list_slice(bufinfos, M.config.gc_after))
 
 	if #garbage > 0 then
 		vim.cmd.bdelete({ args = garbage })
 	end
-end
-
-function M.setup(opts)
-	M.config = vim.tbl_deep_extend("force", default_config, opts or {})
-
-	local augroup = vim.api.nvim_create_augroup("gc", { clear = true })
-
-	vim.api.nvim_create_autocmd("OptionSet", {
-		pattern = "modified",
-		group = augroup,
-		callback = function(ev)
-			vim.b[ev.buf].gc = 0
-		end,
-	})
-	vim.api.nvim_create_autocmd({ "BufWrite", "TermOpen" }, {
-		group = augroup,
-		callback = function(ev)
-			vim.b[ev.buf].gc = 0
-		end,
-	})
-	vim.api.nvim_create_autocmd("TermClose", {
-		group = augroup,
-		callback = function(ev)
-			vim.b[ev.buf].gc = 1
-		end,
-	})
-	vim.api.nvim_create_autocmd("CursorHold", {
-		group = augroup,
-		callback = gc,
-	})
 end
 
 return M
