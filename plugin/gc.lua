@@ -16,7 +16,9 @@ vim.api.nvim_create_autocmd({ "BufWrite", "TermOpen" }, {
 vim.api.nvim_create_autocmd("TermClose", {
 	group = augroup,
 	callback = function(ev)
-		vim.b[ev.buf].gc = 1
+		if vim.api.nvim_buf_is_loaded(ev.buf) then
+			vim.b[ev.buf].gc = 1
+		end
 	end,
 })
 vim.api.nvim_create_autocmd("CursorHold", {
